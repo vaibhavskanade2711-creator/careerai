@@ -118,7 +118,18 @@ def classify_gemini_error(exc: Exception) -> dict[str, Any]:
             ),
         }
 
-    detail_suffix = f" ({exc_type}{' ' + str(status_int) if status_int else ''}: {raw_msg})" if raw_msg else f" ({exc_type})"
+    # Malformed key (newlines/whitespace pasted multiple times into env var)
+    if "illegal header value" in lower or "localprotocolerror" in exc_type_lower:
+        return {
+            "ok": False,
+            "error_code": "invalid_key",
+            "title": "Invalid Gemini API key format",
+            "message": (
+                "Your GEMINI_API_KEY contains line breaks or extra text (it may have been pasted more than once). "
+                "Delete it in Vercel Environment Variables, paste a single clean key from Google AI Studio, and redeploy."
+            ),
+        }
+
     return {
         "ok": False,
         "error_code": "service_error",
@@ -126,7 +137,6 @@ def classify_gemini_error(exc: Exception) -> dict[str, Any]:
         "message": (
             "CareerAI could not generate an AI response right now. "
             "Your Python match results and roadmap are still ready to use."
-            + detail_suffix
         ),
     }
 
