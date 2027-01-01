@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}Career Assessment — CareerAI{% endblock %}
+{% block meta_description %}Rate your strengths across 10 areas, pick your favourite subjects, and discover your top 3 matched careers.{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div class="container">
+    <p class="eyebrow">Step 1 of 2</p>
+    <h1 class="page-title">Self-Assessment</h1>
+    <p class="page-subtitle">
+      Answer honestly based on what you enjoy right now—not what you think sounds impressive.
+      CareerAI uses these responses as exploratory guidance, not a validated aptitude test.
+    </p>
+  </div>
+</section>
+
+<section class="section section-tight">
+  <div class="container narrow-container">
+    <div class="alert alert-error" id="assessment-error" role="alert" hidden></div>
+
+    <form id="assessment-form" class="assessment-form" novalidate>
+      <!-- Education Level -->
+      <div class="form-card">
+        <div class="form-card-head">
+          <span class="form-step-badge">1</span>
+          <div>
+            <h2 class="form-section-title">Your current education level</h2>
+            <p class="form-section-hint">Helps tailor roadmaps and suggestions to your stage.</p>
+          </div>
+        </div>
+        <div class="radio-grid">
+          {% for level in education_levels %}
+          <label class="choice-card">
+            <input
+              type="radio"
+              name="education_level"
+              value="{{ level.value }}"
+              {% if saved_profile and saved_profile.education_level == level.value %}checked{% endif %}
+              required
+            />
+            <span class="choice-label">{{ level.label }}</span>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Favourite Subjects -->
+      <div class="form-card">
+        <div class="form-card-head">
+          <span class="form-step-badge">2</span>
+          <div>
+            <h2 class="form-section-title">Your favourite subjects</h2>
+            <p class="form-section-hint">Select at least one subject you genuinely enjoy studying or exploring.</p>
+          </div>
+        </div>
+        <div class="chip-grid" id="subjects-grid">
+          {% for subject in subjects %}
+          <label class="chip-toggle">
+            <input
+              type="checkbox"
+              name="subjects"
+              value="{{ subject }}"
+              {% if saved_profile and subject in saved_profile.subjects %}checked{% endif %}
+            />
+            <span>{{ subject }}</span>
+          </label>
+          {% endfor %}
+        </div>
+        <p class="field-meta" id="subjects-count">0 selected</p>
+      </div>
+
+      <!-- 10 Strength Ratings -->
+      <div class="form-card">
+        <div class="form-card-head">
+          <span class="form-step-badge">3</span>
+          <div>
+            <h2 class="form-section-title">Rate your interests &amp; strengths (1–5)</h2>
+            <p class="form-section-hint">
+              <strong>1</strong> = Not for me yet &nbsp;&middot;&nbsp;
+              <strong>3</strong> = Sometimes enjoy &nbsp;&middot;&nbsp;
+              <strong>5</strong> = Really energizes me
+            </p>
+          </div>
+        </div>
+
+        <div class="ratings-list">
+          {% for trait in traits %}
+          {% set current_val = saved_profile.ratings[trait.key] if saved_profile and saved_profile.ratings else 3 %}
+          <div class="rating-row" data-trait="{{ trait.key }}">
+            <div class="rating-info">
+              <label class="rating-label" for="rating-{{ trait.key }}-{{ current_val }}">{{ trait.label }}</label>
+              <p class="rating-hint">{{ trait.hint }}</p>
+            </div>
+            <div class="rating-scale" role="radiogroup" aria-label="{{ trait.label }} rating from 1 to 5">
+              {% for num in range(1, 6) %}
+              <label class="scale-pill">
+                <input
+                  type="radio"
+                  id="rating-{{ trait.key }}-{{ num }}"
+                  name="rating_{{ trait.key }}"
+                  value="{{ num }}"
+                  data-trait-key="{{ trait.key }}"
+                  {% if current_val == num %}checked{% endif %}
+                />
+                <span>{{ num }}</span>
+              </label>
+              {% endfor %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="form-submit-bar">
+        <p class="disclaimer-inline">
+          Guidance only: your self-assessment is a starting point for reflection, not a formal aptitude score.
+        </p>
+        <button type="submit" id="submit-assessment-btn" class="btn btn-primary btn-lg">
+          <span class="btn-label">See my top 3 matches</span>
+          <span class="btn-spinner" hidden aria-hidden="true"></span>
+        </button>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/assessment.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Career Report — CareerAI{% endblock %}
+{% block meta_description %}Preview and download your personalized CareerAI guidance report as a clean PDF document.{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div class="container results-header-row">
+    <div>
+      <p class="eyebrow">Printable report</p>
+      <h1 class="page-title">Downloadable PDF Report</h1>
+      <p class="page-subtitle">Save your profile snapshot, top 3 matches, explanations, skills, and step-by-step roadmaps to review or share with mentors.</p>
+    </div>
+    {% if profile %}
+    <div class="results-header-actions">
+      <a href="{{ url_for('api_report_pdf') }}" id="report-download-pdf-btn" class="btn btn-primary btn-lg">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 3V15M12 15L7 10M12 15L17 10M4 20H20" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        Download PDF Report
+      </a>
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="section section-tight">
+  <div class="container narrow-container">
+    {% if not profile %}
+    <div class="empty-state">
+      <h2 class="empty-title">Your report is waiting for your results</h2>
+      <p class="empty-desc">Complete the self-assessment first so we can generate a personalized PDF guidance report for you.</p>
+      <div class="empty-actions">
+        <a href="{{ url_for('assessment') }}" class="btn btn-primary btn-lg">Take the assessment</a>
+      </div>
+    </div>
+    {% else %}
+    <article class="report-sheet">
+      <header class="report-sheet-head">
+        <div>
+          <p class="report-brand">Career<span>AI</span></p>
+          <p class="report-sheet-sub">Exploratory Career Guidance Report</p>
+        </div>
+        <div class="report-sheet-meta">
+          <span>{{ profile.education_label }}</span>
+        </div>
+      </header>
+
+      <div class="report-disclaimer">
+        <strong>Note:</strong> {{ disclaimer_text }} No salary estimates or unverified statistics are included.
+      </div>
+
+      <section class="report-section">
+        <h2 class="report-heading">Profile Snapshot</h2>
+        <p><strong>Favourite subjects:</strong> {{ profile.subjects | join(', ') }}</p>
+        <div class="report-traits-grid">
+          {% for t in traits %}
+          <div class="report-trait-item">
+            <span>{{ t.label }}</span>
+            <strong>{{ profile.ratings[t.key] }} / 5</strong>
+          </div>
+          {% endfor %}
+        </div>
+      </section>
+
+      {% if ai_overview %}
+      <section class="report-section">
+        <h2 class="report-heading">AI Guide Overview</h2>
+        <p>{{ ai_overview }}</p>
+      </section>
+      {% endif %}
+
+      <section class="report-section">
+        <h2 class="report-heading">Top 3 Matched Careers</h2>
+        {% for match in matches %}
+        <div class="report-career-item">
+          <div class="report-career-top">
+            <h3>#{{ loop.index }} {{ match.title }}</h3>
+            <span class="report-match-badge">{{ match.match_percent }}% match &middot; {{ match.field }}</span>
+          </div>
+          <p>{{ match.summary }}</p>
+          <p class="report-why">
+            <strong>Why this fits:</strong>
+            {{ explanations.get(match.id) or match.fallback_explanation }}
+          </p>
+          <p class="report-skills"><strong>Skills to build:</strong> {{ match.skills | join(', ') }}</p>
+          <ol class="report-roadmap">
+            {% for step in match.roadmap %}
+            <li>{{ step }}</li>
+            {% endfor %}
+          </ol>
+        </div>
+        {% endfor %}
+      </section>
+
+      <div class="report-bottom-cta">
+        <a href="{{ url_for('api_report_pdf') }}" class="btn btn-primary btn-lg">Download as PDF</a>
+        <a href="{{ url_for('results') }}" class="btn btn-secondary">Back to Results</a>
+      </div>
+    </article>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

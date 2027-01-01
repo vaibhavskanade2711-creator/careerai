@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}CareerAI — Discover Careers That Fit Your Strengths{% endblock %}
+
+{% block content %}
+<section class="hero-section">
+  <div class="container hero-grid">
+    <div class="hero-copy">
+      <p class="eyebrow">Student career guidance</p>
+      <h1 class="hero-title">Discover careers that match who you are and how you think.</h1>
+      <p class="hero-subtitle">
+        Too many students choose a stream without seeing their real strengths or options.
+        CareerAI pairs a clear strength self-assessment with transparent matching,
+        AI-guided explanations, and practical step-by-step roadmaps.
+      </p>
+      <div class="hero-actions">
+        <a href="{{ url_for('assessment') }}" id="hero-find-career-btn" class="btn btn-primary btn-lg">
+          Find my career
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M5 12H19M13 6L19 12L13 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </a>
+        <a href="{{ url_for('explore') }}" id="hero-explore-btn" class="btn btn-secondary btn-lg">Explore {{ total_careers }} careers</a>
+      </div>
+      <p class="hero-note">Takes about 2 minutes. Exploratory guidance, not a validated aptitude test.</p>
+    </div>
+
+    <div class="hero-visual">
+      <figure class="hero-illustration-frame">
+        <img
+          src="{{ url_for('static', filename='images/hero-guidance.jpg') }}"
+          alt="Students discussing future career paths around a table with notebooks, a laptop, and a compass"
+          class="hero-image"
+        />
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="section section-surface" id="how-it-works">
+  <div class="container">
+    <div class="section-header">
+      <p class="eyebrow">How it works</p>
+      <h2 class="section-title">Three calm steps from curiosity to a clear starting plan</h2>
+      <p class="section-subtitle">
+        You stay in control of the decision. CareerAI organizes your interests into concrete paths you can test and discuss.
+      </p>
+    </div>
+
+    <div class="steps-grid">
+      <article class="step-card">
+        <span class="step-number">01</span>
+        <h3 class="step-title">Share your strengths</h3>
+        <p class="step-desc">
+          Pick your education level, favourite subjects, and rate 10 everyday strengths—from technology and analysis to helping and practical work.
+        </p>
+      </article>
+
+      <article class="step-card">
+        <span class="step-number">02</span>
+        <h3 class="step-title">Review your top 3 matches</h3>
+        <p class="step-desc">
+          Python computes transparent match percentages against {{ total_careers }} careers. Google Gemini explains why those paths fit—and results still work even offline.
+        </p>
+      </article>
+
+      <article class="step-card">
+        <span class="step-number">03</span>
+        <h3 class="step-title">Compare, ask, and save</h3>
+        <p class="step-desc">
+          Follow step-by-step roadmaps, compare careers side by side, chat with your AI counsellor, and download a clean PDF report to share with mentors.
+        </p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-header section-header-row">
+      <div>
+        <p class="eyebrow">Career library</p>
+        <h2 class="section-title">Balanced options across four broad fields</h2>
+      </div>
+      <a href="{{ url_for('explore') }}" class="text-link">Browse &amp; compare all {{ total_careers }} careers &rarr;</a>
+    </div>
+
+    <div class="fields-grid">
+      <a href="{{ url_for('explore') }}?field=Science" class="field-card">
+        <span class="field-count">{{ field_counts.Science }} careers</span>
+        <h3 class="field-title">Science</h3>
+        <p class="field-desc">Software, data, biomedical research, psychology, robotics, and environmental engineering.</p>
+      </a>
+      <a href="{{ url_for('explore') }}?field=Commerce" class="field-card">
+        <span class="field-count">{{ field_counts.Commerce }} careers</span>
+        <h3 class="field-title">Commerce</h3>
+        <p class="field-desc">Accounting, finance, product management, marketing strategy, supply chain, and ventures.</p>
+      </a>
+      <a href="{{ url_for('explore') }}?field=Arts" class="field-card">
+        <span class="field-count">{{ field_counts.Arts }} careers</span>
+        <h3 class="field-title">Arts</h3>
+        <p class="field-desc">UX design, journalism, copywriting, filmmaking, architecture, and learning design.</p>
+      </a>
+      <a href="{{ url_for('explore') }}?field=Vocational" class="field-card">
+        <span class="field-count">{{ field_counts.Vocational }} careers</span>
+        <h3 class="field-title">Vocational</h3>
+        <p class="field-desc">Renewable energy trades, culinary arts, EV diagnostics, physiotherapy, audio, and tailoring.</p>
+      </a>
+    </div>
+  </div>
+</section>
+
+<section class="section cta-section">
+  <div class="container cta-card">
+    <div class="cta-copy">
+      <h2 class="cta-title">Not sure where to start?</h2>
+      <p class="cta-desc">
+        Take the self-assessment to see your top 3 matches, or start a conversation with the AI counsellor right away.
+      </p>
+    </div>
+    <div class="cta-actions">
+      <a href="{{ url_for('assessment') }}" class="btn btn-primary btn-lg">Find my career</a>
+      <a href="{{ url_for('chat') }}" class="btn btn-secondary btn-lg">Ask AI Counsellor</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+{% block title %}Your Career Matches — CareerAI{% endblock %}
+{% block meta_description %}Review your top 3 Python-matched careers, personalized AI explanations, key skills, and step-by-step roadmaps.{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div class="container results-header-row">
+    <div>
+      <p class="eyebrow">Step 2 of 2</p>
+      <h1 class="page-title">Your Career Matches</h1>
+      {% if profile %}
+      <p class="page-subtitle">
+        Based on your profile as a <strong>{{ profile.education_label }}</strong> enjoying
+        <strong>{{ profile.subjects | join(', ') }}</strong>.
+      </p>
+      {% else %}
+      <p class="page-subtitle">Complete the quick self-assessment to see your top 3 matched careers.</p>
+      {% endif %}
+    </div>
+    {% if profile %}
+    <div class="results-header-actions">
+      <a href="{{ url_for('api_report_pdf') }}" id="download-pdf-btn" class="btn btn-primary">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 3V15M12 15L7 10M12 15L17 10M4 20H20" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        Download PDF
+      </a>
+      <a href="{{ url_for('assessment') }}" class="btn btn-secondary">Retake assessment</a>
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="section section-tight">
+  <div class="container">
+    {% if not profile %}
+    <div class="empty-state">
+      <h2 class="empty-title">No assessment results yet</h2>
+      <p class="empty-desc">
+        Take 2 minutes to pick your favourite subjects and rate 10 strengths so CareerAI can match you with 3 fitting paths.
+      </p>
+      <div class="empty-actions">
+        <a href="{{ url_for('assessment') }}" class="btn btn-primary btn-lg">Find my career</a>
+        <a href="{{ url_for('explore') }}" class="btn btn-secondary btn-lg">Explore all 24 careers</a>
+      </div>
+    </div>
+    {% else %}
+    <!-- Guidance Disclaimer -->
+    <div class="guidance-banner" role="note">
+      <span class="guidance-tag">Guidance only</span>
+      <p>
+        These match percentages are calculated deterministically in Python from your self-reported ratings and favourite subjects.
+        This is exploratory guidance—not a validated aptitude test—and no salaries or invented statistics are included.
+      </p>
+    </div>
+
+    <!-- Top strengths summary -->
+    <div class="strengths-strip">
+      <span class="strengths-strip-label">Your top rated strengths:</span>
+      <div class="strengths-pills">
+        {% for s in top_strengths %}
+        <span class="strength-pill">{{ s.label }} <strong>{{ s.score }}/5</strong></span>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Gemini overview / error alert -->
+    <div id="ai-status-area">
+      {% if cached_overview %}
+      <div class="ai-overview-box" id="ai-overview-box">
+        <div class="ai-overview-head">
+          <span class="ai-badge">AI Guide Summary</span>
+          <button type="button" id="retry-ai-btn" class="text-link-btn">Refresh explanation</button>
+        </div>
+        <p id="ai-overview-text">{{ cached_overview }}</p>
+      </div>
+      {% else %}
+      <div class="ai-overview-box ai-loading-box" id="ai-overview-box">
+        <div class="ai-overview-head">
+          <span class="ai-badge">AI Guide</span>
+          <span class="ai-status-text" id="ai-status-text">Generating personalized explanations with Gemini…</span>
+        </div>
+        <p id="ai-overview-text" class="muted-text">Your Python match scores, skills, and roadmaps are ready right below while explanations load.</p>
+      </div>
+      {% endif %}
+
+      <div class="alert alert-warning" id="ai-error-banner" role="alert" hidden>
+        <div class="alert-body">
+          <strong id="ai-error-title"></strong>
+          <p id="ai-error-message"></p>
+        </div>
+        <button type="button" id="retry-error-btn" class="btn btn-secondary btn-sm">Try again</button>
+      </div>
+    </div>
+
+    <!-- Top 3 Career Cards -->
+    <div class="matches-stack" id="matches-container" data-has-cached="{{ 'true' if cached_explanations else 'false' }}">
+      {% for match in matches %}
+      <article class="match-card" id="match-{{ match.id }}">
+        <div class="match-card-top">
+          <div class="match-identity">
+            <div class="match-meta-row">
+              <span class="rank-label">#{{ loop.index }} match</span>
+              <span class="field-tag">{{ match.field }}</span>
+            </div>
+            <h2 class="match-title">{{ match.title }}</h2>
+            <p class="match-summary">{{ match.summary }}</p>
+          </div>
+          <div class="match-score-box" aria-label="{{ match.match_percent }} percent match">
+            <span class="match-score-num">{{ match.match_percent }}%</span>
+            <span class="match-score-label">Python match</span>
+            <div class="match-meter" aria-hidden="true">
+              <div class="match-meter-fill" style="width: {{ match.match_percent }}%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="match-explanation-block">
+          <h3 class="sub-heading">
+            Why this fits you
+            <span class="source-pill" id="source-pill-{{ match.id }}">
+              {% if cached_explanations.get(match.id) %}Gemini explanation{% else %}Strength summary{% endif %}
+            </span>
+          </h3>
+          <p class="explanation-text" id="explanation-{{ match.id }}">
+            {{ cached_explanations.get(match.id) or match.fallback_explanation }}
+          </p>
+        </div>
+
+        <div class="match-details-grid">
+          <div class="match-detail-col">
+            <h3 class="sub-heading">Key reasons</h3>
+            <ul class="clean-list">
+              {% for reason in match.reasons %}
+              <li>{{ reason }}</li>
+              {% endfor %}
+            </ul>
+
+            <h3 class="sub-heading mt-md">Skills to build</h3>
+            <div class="tag-cloud">
+              {% for skill in match.skills %}
+              <span class="skill-chip">{{ skill }}</span>
+              {% endfor %}
+            </div>
+          </div>
+
+          <div class="match-detail-col">
+            <h3 class="sub-heading">Step-by-step roadmap</h3>
+            <ol class="roadmap-list">
+              {% for step in match.roadmap %}
+              <li>
+                <span class="roadmap-step-num">{{ loop.index }}</span>
+                <span>{{ step }}</span>
+              </li>
+              {% endfor %}
+            </ol>
+          </div>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+
+    <div class="results-next-actions">
+      <div class="next-card">
+        <h3>Want to explore further?</h3>
+        <p>Ask the AI counsellor about these paths, compare them with other careers, or save a PDF report for later.</p>
+        <div class="next-card-buttons">
+          <a href="{{ url_for('chat') }}" class="btn btn-primary">Chat with AI Counsellor</a>
+          <a href="{{ url_for('report') }}" class="btn btn-secondary">Preview &amp; download report</a>
+          <a href="{{ url_for('explore') }}" class="btn btn-secondary">Compare more careers</a>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+{% if profile %}
+<script src="{{ url_for('static', filename='js/results.js') }}"></script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}AI Career Counsellor — CareerAI{% endblock %}
+{% block meta_description %}Chat with a friendly AI career counsellor that remembers your conversation and helps you explore options thoughtfully.{% endblock %}
+
+{% block content %}
+<section class="page-header page-header-compact">
+  <div class="container chat-page-head">
+    <div>
+      <p class="eyebrow">AI Career Counsellor</p>
+      <h1 class="page-title">Ask anything about careers &amp; next steps</h1>
+      <p class="page-subtitle">
+        I remember our conversation so you can ask follow-up questions freely. Guidance is exploratory and never includes invented salaries.
+      </p>
+    </div>
+    <button type="button" id="clear-chat-btn" class="btn btn-secondary">Clear chat</button>
+  </div>
+</section>
+
+<section class="section section-tight">
+  <div class="container chat-layout">
+    <!-- Chat Window -->
+    <div class="chat-panel">
+      {% if not gemini_configured %}
+      <div class="alert alert-warning chat-config-alert" role="alert">
+        <div class="alert-body">
+          <strong>Gemini API key missing</strong>
+          <p>
+            Add <code>GEMINI_API_KEY</code> to your server <code>.env</code> file (see <code>.env.example</code>) and restart Flask to enable AI Chat.
+            Your Python assessment matches and Explore library still work without it.
+          </p>
+        </div>
+      </div>
+      {% endif %}
+
+      <div class="chat-messages" id="chat-messages" aria-live="polite">
+        <div class="chat-bubble-row assistant">
+          <div class="chat-avatar" aria-hidden="true">AI</div>
+          <div class="chat-bubble">
+            <p>
+              Hi! I'm your CareerAI counsellor.
+              {% if matches %}
+              I can see your recent top matches are <strong>{{ matches[0].title }}</strong>, <strong>{{ matches[1].title }}</strong>, and <strong>{{ matches[2].title }}</strong>.
+              {% endif %}
+              Tell me what you're curious about, what subjects you enjoy, or any doubts on your mind.
+            </p>
+          </div>
+        </div>
+
+        {% for msg in history %}
+        <div class="chat-bubble-row {{ msg.role }}">
+          {% if msg.role == 'assistant' %}
+          <div class="chat-avatar" aria-hidden="true">AI</div>
+          {% endif %}
+          <div class="chat-bubble" data-raw-text="{{ msg.text | e }}">
+            <p>{{ msg.text }}</p>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+      <!-- Typing Indicator -->
+      <div class="chat-bubble-row assistant" id="typing-indicator" hidden>
+        <div class="chat-avatar" aria-hidden="true">AI</div>
+        <div class="chat-bubble typing-bubble" aria-label="CareerAI is typing">
+          <span class="typing-dot"></span>
+          <span class="typing-dot"></span>
+          <span class="typing-dot"></span>
+        </div>
+      </div>
+
+      <!-- Error Alert -->
+      <div class="alert alert-error chat-error" id="chat-error" role="alert" hidden>
+        <div class="alert-body">
+          <strong id="chat-error-title"></strong>
+          <p id="chat-error-message"></p>
+        </div>
+      </div>
+
+      <!-- Composer -->
+      <form id="chat-form" class="chat-composer" novalidate>
+        <label for="chat-input" class="sr-only">Type your message</label>
+        <textarea
+          id="chat-input"
+          class="chat-input"
+          rows="1"
+          maxlength="1500"
+          placeholder="Ask about careers, subjects, projects, or comparing options…"
+        ></textarea>
+        <button type="submit" id="chat-send-btn" class="btn btn-primary">Send</button>
+      </form>
+    </div>
+
+    <!-- Sidebar: Suggested Questions & Context -->
+    <aside class="chat-sidebar">
+      <div class="sidebar-card">
+        <h2 class="sidebar-title">Suggested questions</h2>
+        <div class="suggested-list" id="suggested-questions">
+          {% for q in suggested_questions %}
+          <button type="button" class="suggested-btn" data-question="{{ q | e }}">{{ q }}</button>
+          {% endfor %}
+        </div>
+      </div>
+
+      {% if matches %}
+      <div class="sidebar-card">
+        <h2 class="sidebar-title">Your assessment context</h2>
+        <p class="sidebar-meta">The counsellor keeps your recent matches in mind:</p>
+        <ul class="context-matches">
+          {% for m in matches %}
+          <li>
+            <span>{{ m.title }}</span>
+            <strong>{{ m.match_percent }}%</strong>
+          </li>
+          {% endfor %}
+        </ul>
+        <a href="{{ url_for('results') }}" class="text-link">View full results &rarr;</a>
+      </div>
+      {% else %}
+      <div class="sidebar-card">
+        <h2 class="sidebar-title">Personalize this chat</h2>
+        <p class="sidebar-meta">Take the 2-minute assessment so the counsellor can tailor advice to your strengths and favourite subjects.</p>
+        <a href="{{ url_for('assessment') }}" class="btn btn-secondary btn-sm btn-block">Find my career</a>
+      </div>
+      {% endif %}
+    </aside>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/chat.js') }}"></script>
+{% endblock %}
