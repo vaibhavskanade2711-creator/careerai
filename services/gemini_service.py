@@ -8,6 +8,7 @@ matching percentages are always computed in Python (services/matcher.py).
 from __future__ import annotations
 
 import json
+import logging
 import os
 import re
 import socket
@@ -16,6 +17,7 @@ from typing import Any
 import config
 from data.careers import TRAIT_LABELS
 
+logger = logging.getLogger(__name__)
 _PLACEHOLDER_KEYS = {"", "your_gemini_api_key_here", "YOUR_GEMINI_API_KEY", "changeme"}
 
 
@@ -31,17 +33,28 @@ def is_api_key_configured() -> bool:
     return bool(key) and key not in _PLACEHOLDER_KEYS
 
 
+def _sanitize_error_text(text: str) -> str:
+    """Redact anything that looks like an API key or bearer token before logging/returning."""
+    cleaned = re.sub(r"AIza[0-9A-Za-z\-_]{10,}", "[REDACTED_KEY]", text)
+    cleaned = re.sub(r"AQ\.[0-9A-Za-z\-_]{10,}", "[REDACTED_KEY]", cleaned)
+    cleaned = re.sub(r"(key|token)=[^&\s\"']+", r"\1=[REDACTED]", cleaned, flags=re.IGNORECASE)
+    return cleaned[:220]
+
+
 def classify_gemini_error(exc: Exception) -> dict[str, Any]:
     """Translate SDK/network exceptions into clear, student-friendly error payloads."""
-    raw_msg = str(exc)
+    raw_msg = _sanitize_error_text(str(exc))
     lower = raw_msg.lower()
-    exc_type = type(exc).__name__.lower()
+    exc_type = type(exc).__name__
+    exc_type_lower = exc_type.lower()
 
     status_code = getattr(exc, "code", None) or getattr(exc, "status_code", None)
     try:
         status_int = int(status_code) if status_code is not None else None
     except (TypeError, ValueError):
         status_int = None
+
+    logger.warning("Gemini API error [%s status=%s]: %s", exc_type, status_int, raw_msg)
 
     # Quota / Rate Limit
     if status_int == 429 or any(tok in lower for tok in ("resource_exhausted", "quota", "rate limit", "too many requests")):
@@ -55,21 +68,32 @@ def classify_gemini_error(exc: Exception) -> dict[str, Any]:
             ),
         }
 
-    # Authentication / Invalid key
-    if status_int in (401, 403) or any(tok in lower for tok in ("api_key_invalid", "invalid api key", "permission_denied", "unauthorized", "unauthenticated")):
+    # Authentication / Invalid key (Gemini may return 400 API_KEY_INVALID, 401, or 403)
+    if status_int in (401, 403) or any(
+        tok in lower
+        for tok in (
+            "api_key_invalid",
+            "invalid api key",
+            "api key not valid",
+            "api key expired",
+            "permission_denied",
+            "unauthorized",
+            "unauthenticated",
+        )
+    ):
         return {
             "ok": False,
             "error_code": "invalid_key",
             "title": "Invalid Gemini API key",
             "message": (
                 "Your GEMINI_API_KEY was rejected by Google Gemini. "
-                "Please verify the key in your server .env file and restart the app."
+                "Verify the key from Google AI Studio in your server environment variables (.env or Vercel settings) and redeploy/restart."
             ),
         }
 
     # Connection / Timeout / DNS
     if isinstance(exc, (ConnectionError, TimeoutError, socket.gaierror, OSError)) or any(
-        tok in lower + " " + exc_type
+        tok in lower + " " + exc_type_lower
         for tok in ("connect", "timeout", "timed out", "network", "unreachable", "dns", "name or service not known", "ssl", "eof", "readerror")
     ):
         return {
@@ -83,17 +107,18 @@ def classify_gemini_error(exc: Exception) -> dict[str, Any]:
         }
 
     # Model / Not Found
-    if status_int == 404 or "not found" in lower and "model" in lower:
+    if status_int == 404 or ("not found" in lower and "model" in lower):
         return {
             "ok": False,
             "error_code": "model_error",
             "title": "Model unavailable",
             "message": (
                 f"The configured Gemini model ({config.GEMINI_MODEL}) could not be found or accessed. "
-                "Check GEMINI_MODEL in config.py or your .env file."
+                "Check GEMINI_MODEL in config.py or your environment variables."
             ),
         }
 
+    detail_suffix = f" ({exc_type}{' ' + str(status_int) if status_int else ''}: {raw_msg})" if raw_msg else f" ({exc_type})"
     return {
         "ok": False,
         "error_code": "service_error",
@@ -101,6 +126,7 @@ def classify_gemini_error(exc: Exception) -> dict[str, Any]:
         "message": (
             "CareerAI could not generate an AI response right now. "
             "Your Python match results and roadmap are still ready to use."
+            + detail_suffix
         ),
     }
 
